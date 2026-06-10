@@ -1,0 +1,40 @@
+<svg width="182" height="182" viewBox="0 0 182 182" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="og" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FF8C00"/>
+      <stop offset="100%" stop-color="#FFB800"/>
+    </linearGradient>
+    <linearGradient id="bgc" x1="0" y1="0" x2="0.6" y2="1">
+      <stop offset="0%" stop-color="#0E2035"/>
+      <stop offset="100%" stop-color="#050E1C"/>
+    </linearGradient>
+    <linearGradient id="pingrad" x1="0.2" y1="0" x2="0.9" y2="1">
+      <stop offset="0%" stop-color="#FF8C00"/>
+      <stop offset="55%" stop-color="#FF6B00"/>
+      <stop offset="100%" stop-color="#D94F00"/>
+    </linearGradient>
+    <radialGradient id="glowpin" cx="0.45" cy="0.3" r="0.65">
+      <stop offset="0%" stop-color="#FFB800" stop-opacity="0.30"/>
+      <stop offset="100%" stop-color="#FF6B00" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="innerglow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#FFE580" stop-opacity="0.9"/>
+      <stop offset="100%" stop-color="#FFB800" stop-opacity="0.6"/>
+    </radialGradient>
+  </defs>
+  <circle cx="91" cy="91" r="87" fill="url(#bgc)"/>
+  <circle cx="91" cy="91" r="87" fill="none" stroke="rgba(255,107,0,0.22)" stroke-width="1.2"/>
+  <circle cx="91" cy="91" r="80" fill="none" stroke="rgba(0,212,255,0.06)" stroke-width="0.8"/>
+  <line x1="16" y1="91" x2="162" y2="91" stroke="rgba(0,212,255,0.20)" stroke-width="1" stroke-dasharray="3 5"/>
+  <line x1="91" y1="16" x2="91" y2="162" stroke="rgba(0,212,255,0.20)" stroke-width="1" stroke-dasharray="3 5"/>
+  <path d="M16 91 Q35 62 54 91 Q73 120 91 91 Q109 62 127 91 Q145 120 163 91" fill="none" stroke="rgba(0,212,255,0.26)" stroke-width="1.4" stroke-linecap="round"/>
+  <circle cx="91" cy="80" r="26" fill="none" stroke="rgba(255,107,0,0.14)" stroke-width="1" stroke-dasharray="4 6"/>
+  <ellipse cx="91" cy="80" rx="22" ry="22" fill="url(#glowpin)"/>
+  <ellipse cx="91" cy="124" rx="11" ry="3.5" fill="rgba(255,90,0,0.18)"/>
+  <path d="M91 46 C74 46 60 60 60 77 C60 97 91 124 91 124 C91 124 122 97 122 77 C122 60 108 46 91 46 Z" fill="url(#pingrad)"/>
+  <circle cx="91" cy="76" r="15" fill="#050E1C"/>
+  <circle cx="91" cy="76" r="7" fill="url(#og)"/>
+  <circle cx="91" cy="76" r="3.5" fill="url(#innerglow)"/>
+  <text x="25" y="50" font-family="Georgia,serif" font-size="21" font-weight="700" fill="#00D4FF" opacity="0.80">�</text>
+  <text x="143" y="50" font-family="Georgia,serif" font-size="21" font-weight="700" fill="#FFB800" opacity="0.78"></text>
+</svg>
