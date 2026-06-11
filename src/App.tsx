@@ -1,7 +1,28 @@
 import { useState, useEffect, useRef, useId } from 'react';
 import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
+import { Home, Gamepad2, MessageCircle, Brain, Stethoscope, User } from 'lucide-react';
 import { Language, getTranslation } from './translations';
+
+const LANG_OPTIONS: { code: Language; full: string; short: string }[] = [
+  { code: 'ar', full: 'العربية', short: 'ع' },
+  { code: 'en', full: 'English', short: 'EN' },
+  { code: 'fr', full: 'Français', short: 'FR' },
+];
+
+const BOTTOM_NAV: {
+  id: string;
+  Icon: typeof Home;
+  label: string;
+  shortLabel: string;
+}[] = [
+  { id: 'home', Icon: Home, label: 'الرئيسية', shortLabel: 'الرئيسية' },
+  { id: 'games', Icon: Gamepad2, label: 'الألعاب', shortLabel: 'الألعاب' },
+  { id: 'community', Icon: MessageCircle, label: 'المجتمع', shortLabel: 'المجتمع' },
+  { id: 'diagnostic', Icon: Brain, label: 'التشخيص', shortLabel: 'التشخيص' },
+  { id: 'gps', Icon: Stethoscope, label: 'ابحث عن أخصائي', shortLabel: 'أخصائي' },
+  { id: 'profile', Icon: User, label: 'الملف', shortLabel: 'الملف' },
+];
 
 // ── Types ──────────────────────────────────────────────────────────────────
 interface Game {
@@ -779,7 +800,7 @@ export default function App() {
       <div style={{ position:'fixed', bottom:-300, left:-300, width:700, height:700, borderRadius:'50%', background:'radial-gradient(circle,rgba(0,212,255,.08) 0%,transparent 70%)', pointerEvents:'none', zIndex:0 }} />
 
       {/* ── NAV ───────────────────────────────────────────────────────── */}
-      <nav style={{ position:'sticky', top:0, zIndex:100, backdropFilter:'blur(24px)', background:'rgba(3,8,15,0.92)', borderBottom:'1px solid rgba(255,255,255,0.08)', padding:'0 1.2rem', display:'flex', alignItems:'center', justifyContent:'space-between', height:62, gap:12 }}>
+      <nav className="top-nav" style={{ position:'sticky', top:0, zIndex:100, backdropFilter:'blur(24px)', background:'rgba(3,8,15,0.92)', borderBottom:'1px solid rgba(255,255,255,0.08)', padding:'0 1.2rem', display:'flex', alignItems:'center', justifyContent:'space-between', gap:12 }}>
         {/* Logo */}
         <div onClick={() => navigate('home')} style={{ display:'flex', alignItems:'center', gap:12, cursor:'pointer', flexShrink:0 }}>
           <div style={{
@@ -793,44 +814,42 @@ export default function App() {
         </div>
 
         {/* Algerian flag + nav links */}
-        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+        <div className="top-nav-actions">
           {/* Algerian Flag */}
-          <div style={{ display:'flex', alignItems:'center', gap:8, background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, padding:'5px 10px' }}>
+          <div className="nav-flag-badge">
             <AlgerianFlag size={28} />
-            <span style={{ fontSize:11, color:'rgba(255,255,255,0.55)', fontWeight:600, letterSpacing:0.3 }}>الجزائر</span>
+            <span className="nav-flag-label">الجزائر</span>
           </div>
 
           {/* Language Switcher */}
-          <div style={{ display:'flex', alignItems:'center', gap:4, background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.1)', borderRadius:8, padding:'4px' }}>
-            {['ar', 'en', 'fr'].map((lang) => (
+          <div className="lang-switcher" role="group" aria-label="اختيار اللغة">
+            {LANG_OPTIONS.map(({ code, full, short }) => (
               <button
-                key={lang}
-                onClick={() => setLanguage(lang as Language)}
-                style={{
-                  padding:'6px 12px',
-                  borderRadius:6,
-                  fontSize:11,
-                  fontWeight: language === lang ? 700 : 500,
-                  border: language === lang ? '1px solid rgba(0,212,255,0.5)' : 'none',
-                  background: language === lang ? 'rgba(0,212,255,0.15)' : 'transparent',
-                  color: language === lang ? '#00D4FF' : 'rgba(255,255,255,0.55)',
-                  cursor:'pointer',
-                  transition:'all 0.3s'
-                }}
+                key={code}
+                type="button"
+                onClick={() => setLanguage(code)}
+                className={`lang-switcher-btn${language === code ? ' lang-switcher-btn--active' : ''}`}
+                aria-pressed={language === code}
+                aria-label={full}
+                title={full}
               >
-                {lang === 'ar' ? 'العربية' : lang === 'en' ? 'English' : 'Français'}
+                <span className="lang-switcher-label-full">{full}</span>
+                <span className="lang-switcher-label-short">{short}</span>
               </button>
             ))}
           </div>
 
-          <button style={s.nbtnG} onClick={() => navigate('community')}>المجتمع</button>
-          <button style={s.nbtnG} onClick={() => navigate('games')}>الألعاب</button>
-          <button style={{ ...s.nbtnO, display:'none' as unknown as undefined }} className="nav-diag-btn" onClick={() => navigate('diagnostic')}>ابدأ التشخيص</button>
+          <button type="button" style={s.nbtnG} className="nav-top-link" onClick={() => navigate('community')}>المجتمع</button>
+          <button type="button" style={s.nbtnG} className="nav-top-link" onClick={() => navigate('games')}>الألعاب</button>
+          <button type="button" style={{ ...s.nbtnO, display:'none' as unknown as undefined }} className="nav-diag-btn" onClick={() => navigate('diagnostic')}>ابدأ التشخيص</button>
           <button
+            type="button"
             onClick={() => setShowRegister(true)}
-            style={{ padding:'8px 16px', borderRadius:9, fontFamily:"'Cairo',sans-serif", fontSize:13, cursor:'pointer', border:'1px solid rgba(0,212,255,0.4)', background:'rgba(0,212,255,0.08)', color:'#00D4FF', fontWeight:700 }}
+            className="nav-register-btn"
+            style={{ padding:'8px 16px', borderRadius:9, fontFamily:"'Cairo',sans-serif", fontSize:13, cursor:'pointer', border:'1px solid rgba(0,212,255,0.4)', background:'rgba(0,212,255,0.08)', color:'#00D4FF', fontWeight:700, alignItems:'center' }}
           >
-            إنشاء حساب
+            <span className="nav-register-label-full">إنشاء حساب</span>
+            <span className="nav-register-label-short">حساب</span>
           </button>
           <div onClick={() => navigate('profile')} style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#00D4FF,#00FFCC)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:700, color:'#03080F', cursor:'pointer', flexShrink:0 }}>أح</div>
         </div>
@@ -1351,12 +1370,24 @@ export default function App() {
 
       {/* ── BOTTOM NAV ─────────────────────────────────────────────────── */}
       <nav style={{ position:'fixed', bottom:0, left:0, right:0, zIndex:100, background:'rgba(3,8,15,.97)', backdropFilter:'blur(20px)', borderTop:'1px solid rgba(255,255,255,0.08)', display:'flex', padding:'6px 0 8px' }}>
-        {[{id:'home',icon:'🏠',label:'الرئيسية'},{id:'games',icon:'🎮',label:'الألعاب'},{id:'community',icon:'💬',label:'المجتمع'},{id:'diagnostic',icon:'🧠',label:'التشخيص'},{id:'gps',icon:'📍',label:'ابحث عن أخصائي'},{id:'profile',icon:'👤',label:'الملف'}].map(n => (
-          <button key={n.id} onClick={() => navigate(n.id)} style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'5px 4px', cursor:'pointer', background:'none', border:'none', color: page===n.id ? '#FF6B00' : '#7A8FA6', fontFamily:"'Cairo',sans-serif" }}>
-            <span style={{ fontSize:20, lineHeight:1 }}>{n.icon}</span>
-            <span style={{ fontSize:10, fontWeight:600 }}>{n.label}</span>
-          </button>
-        ))}
+        {BOTTOM_NAV.map(({ id, Icon, label, shortLabel }) => {
+          const active = page === id;
+          const color = active ? '#FF6B00' : '#7A8FA6';
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => navigate(id)}
+              style={{ flex:1, display:'flex', flexDirection:'column', alignItems:'center', gap:2, padding:'5px 4px', cursor:'pointer', background:'none', border:'none', color, fontFamily:"'Cairo',sans-serif", minWidth:0 }}
+            >
+              <Icon size={20} strokeWidth={2} color={color} aria-hidden="true" />
+              <span style={{ fontSize:10, fontWeight:600, lineHeight:1.2, textAlign:'center' }}>
+                <span className="bottom-nav-label-full">{label}</span>
+                <span className="bottom-nav-label-short">{shortLabel}</span>
+              </span>
+            </button>
+          );
+        })}
       </nav>
 
       {/* FAB — awareness (global) */}
