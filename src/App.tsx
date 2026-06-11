@@ -3,6 +3,13 @@ import { jsPDF } from 'jspdf';
 import html2canvas from 'html2canvas';
 import { Home, Gamepad2, MessageCircle, Brain, Stethoscope, User } from 'lucide-react';
 import { Language, getTranslation } from './translations';
+import { useAuth } from './hooks/useAuth';
+import { usePatientData } from './hooks/usePatientData';
+import { SpecialistDashboardPage } from './pages/SpecialistDashboardPage';
+import { TeacherTipsPage } from './pages/TeacherTipsPage';
+import { AdaptiveGamesPage } from './pages/AdaptiveGamesPage';
+import { AdaptiveGameModal } from './components/games/AdaptiveGameModal';
+import type { AdaptiveGame } from './types';
 
 const LANG_OPTIONS: { code: Language; full: string; short: string }[] = [
   { code: 'ar', full: 'العربية', short: 'ع' },
@@ -467,8 +474,20 @@ export default function App() {
   const [testFinished, setTestFinished] = useState<{ type: 'fathi' | 'raven' | null; score: number }>({ type: null, score: 0 });
   const [diagnosticReport, setDiagnosticReport] = useState<DiagnosticReport | null>(null);
   const reportRef = useRef<HTMLDivElement>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [gpsQuery, setGpsQuery] = useState('');
   const [gpsLocation, setGpsLocation] = useState<MapLocation>(MAP_LOCATIONS[0]);
+  const [adaptiveGame, setAdaptiveGame] = useState<AdaptiveGame | null>(null);
+
+  const { user, register: authRegister, login, toggleSubscription } = useAuth();
+  const {
+    patients,
+    sessions,
+    selectedPatientId,
+    setSelectedPatientId,
+    recordGameSession,
+    assignGameToPatient,
+  } = usePatientData();
 
   const showToast = (msg: string) => {
     setToastMsg(msg);
@@ -705,9 +724,23 @@ export default function App() {
     e.preventDefault();
     if (regForm.password !== regForm.confirm) { showToast('كلمتا المرور غير متطابقتين'); return; }
     if (!regForm.name || !regForm.email || !regForm.password) { showToast('يرجى ملء جميع الحقول المطلوبة'); return; }
+    const role = regForm.role as 'parent' | 'specialist' | 'teacher';
+    authRegister(regForm.name, regForm.email, role, role === 'specialist');
     setRegSubmitted(true);
     showToast('تم إنشاء حسابك بنجاح! مرحباً بك في HopeLine ✓');
-    setTimeout(() => { setShowRegister(false); setRegSubmitted(false); navigate('home'); }, 2000);
+    setTimeout(() => {
+      setShowRegister(false);
+      setRegSubmitted(false);
+      if (role === 'specialist') navigate('specialist-portal');
+      else if (role === 'teacher') navigate('teacher-tips');
+      else navigate('home');
+    }, 2000);
+  };
+
+  const handleAvatarClick = () => {
+    if (user?.role === 'specialist') navigate('specialist-portal');
+    else if (user?.role === 'teacher') navigate('teacher-tips');
+    else navigate('profile');
   };
 
   // ── Render helpers ────────────────────────────────────────────────────
@@ -841,6 +874,13 @@ export default function App() {
 
           <button type="button" style={s.nbtnG} className="nav-top-link" onClick={() => navigate('community')}>المجتمع</button>
           <button type="button" style={s.nbtnG} className="nav-top-link" onClick={() => navigate('games')}>الألعاب</button>
+          <button type="button" style={s.nbtnG} className="nav-top-link" onClick={() => navigate('adaptive-games')}>تكيفية</button>
+          <button type="button" style={s.nbtnG} className="nav-top-link" onClick={() => navigate('teacher-tips')}>📚 المعلمين</button>
+          {(user?.role === 'specialist' || !user) && (
+            <button type="button" style={{ ...s.nbtnG, color: user?.role === 'specialist' ? '#FFB800' : undefined }} className="nav-top-link" onClick={() => user ? navigate('specialist-portal') : (setShowRegister(true), showToast('سجّل كأخصائي للوصول'))}>
+              🏥 الأخصائي
+            </button>
+          )}
           <button type="button" style={{ ...s.nbtnO, display:'none' as unknown as undefined }} className="nav-diag-btn" onClick={() => navigate('diagnostic')}>ابدأ التشخيص</button>
           <button
             type="button"
@@ -851,7 +891,7 @@ export default function App() {
             <span className="nav-register-label-full">إنشاء حساب</span>
             <span className="nav-register-label-short">حساب</span>
           </button>
-          <div onClick={() => navigate('profile')} style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#00D4FF,#00FFCC)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:700, color:'#03080F', cursor:'pointer', flexShrink:0 }}>أح</div>
+          <div onClick={handleAvatarClick} style={{ width:36, height:36, borderRadius:'50%', background:'linear-gradient(135deg,#00D4FF,#00FFCC)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:700, color:'#03080F', cursor:'pointer', flexShrink:0 }} title={user?.name ?? 'الملف'}>{user?.avatar ?? 'أح'}</div>
         </div>
       </nav>
 
@@ -904,6 +944,9 @@ export default function App() {
                   { icon:'📍', title:'ابحث عن أخصائي', desc:'GPS يربطك بأقرب أرطفوني أو معلم متخصص في منطقتك.', arr:'ابحث الآن ←', ac:'#00D4FF', bg:'rgba(0,212,255,.1)', onClick:()=>navigate('gps') },
                   { icon:'💡', title:'مركز التوعية', desc:'تعريف صعوبات تعلم الرياضيات، معلومات للأهل، ونصائح عملية للدعم.', arr:'اقرأ المزيد ←', ac:'#FFB800', bg:'rgba(255,184,0,.12)', onClick:()=>navigate('awareness') },
                   { icon:'📊', title:'تتبع التقدم', desc:'لوحة متابعة تفصيلية لمسيرة طفلك ونقاط قوته.', arr:'عرض الملف ←', ac:'#FF6B00', bg:'rgba(255,107,0,.14)', onClick:()=>navigate('profile') },
+                  { icon:'🏥', title:'بوابة الأخصائي', desc:'لوحة متكاملة لمتابعة المرضى وتقارير الحالات والألعاب التكيفية.', arr:'بوابة الأخصائي ←', ac:'#00D4FF', bg:'rgba(0,212,255,.1)', onClick:()=> user?.role === 'specialist' ? navigate('specialist-portal') : (setShowRegister(true), showToast('سجّل كأخصائي للوصول')) },
+                  { icon:'📚', title:'دليل المعلمين', desc:'نصائح عملية وأساليب تربوية لدعم أطفال صعوبات الرياضيات.', arr:'دليل المعلمين ←', ac:'#b44fff', bg:'rgba(180,80,255,.1)', onClick:()=>navigate('teacher-tips') },
+                  { icon:'🎮', title:'الألعاب التكيفية', desc:'ألعاب تعليمية للمشتركين — يلعب الطفل من المنزل وتُتابع النتائج مباشرة.', arr:'الألعاب التكيفية ←', ac:'#00D4FF', bg:'rgba(0,212,255,.1)', onClick:()=>navigate('adaptive-games') },
                   { icon:'👨‍👩‍👧', title:'بوابة الأهل', desc:'تقارير أسبوعية وجلسات مباشرة مع المختصين.', arr:'بوابة الأهل ←', ac:'#b44fff', bg:'rgba(180,80,255,.1)', onClick:()=>showToast('قريباً — بوابة الأهل') },
                 ].map((c, i) => (
                   <div key={i} onClick={c.onClick} style={{ background:'rgba(255,255,255,0.04)', border:'1px solid rgba(255,255,255,0.08)', borderRadius:16, padding:22, cursor:'pointer', transition:'all .25s' }}>
@@ -1366,6 +1409,52 @@ export default function App() {
             <button style={{ ...s.bbtnO, width:'100%', justifyContent:'center' }} onClick={() => navigate('gps')}>📍 احجز جلسة مع أخصائي</button>
           </div>
         )}
+
+        {/* SPECIALIST PORTAL */}
+        {page === 'specialist-portal' && user?.role === 'specialist' && (
+          <SpecialistDashboardPage
+            user={user}
+            patients={patients}
+            sessions={sessions}
+            selectedPatientId={selectedPatientId}
+            onSelectPatient={setSelectedPatientId}
+            onAssignGame={assignGameToPatient}
+            onToggleSubscription={toggleSubscription}
+            onNavigate={navigate}
+            showToast={showToast}
+          />
+        )}
+
+        {page === 'specialist-portal' && user?.role !== 'specialist' && (
+          <div style={{ position:'relative', zIndex:1, padding:'40px 1.5rem', maxWidth:600, margin:'0 auto', textAlign:'center' }}>
+            <div style={{ fontSize:48, marginBottom:16 }}>🏥</div>
+            <div style={{ fontSize:'1.3rem', fontWeight:900, marginBottom:10 }}>بوابة الأخصائي</div>
+            <div style={{ fontSize:13, color:'#7A8FA6', marginBottom:24, lineHeight:1.7 }}>
+              هذه البوابة مخصصة للأخصائيين المسجّلين. أنشئ حساباً كأخصائي أو جرّب الحساب التجريبي.
+            </div>
+            <div style={{ display:'flex', gap:10, justifyContent:'center', flexWrap:'wrap' }}>
+              <button style={s.bbtnO} onClick={() => setShowRegister(true)}>✨ إنشاء حساب أخصائي</button>
+              <button style={s.bbtnL} onClick={() => { login('specialist'); navigate('specialist-portal'); showToast('تم الدخول كأخصائي تجريبي ✓'); }}>🔑 دخول تجريبي</button>
+            </div>
+          </div>
+        )}
+
+        {/* TEACHER TIPS */}
+        {page === 'teacher-tips' && (
+          <TeacherTipsPage onNavigate={navigate} />
+        )}
+
+        {/* ADAPTIVE GAMES */}
+        {page === 'adaptive-games' && (
+          <AdaptiveGamesPage
+            user={user}
+            patients={patients}
+            onOpenGame={setAdaptiveGame}
+            onNavigate={navigate}
+            onSubscribe={() => { toggleSubscription(); showToast('تم تفعيل الاشتراك! ✓'); }}
+            showToast={showToast}
+          />
+        )}
       </div>
 
       {/* ── BOTTOM NAV ─────────────────────────────────────────────────── */}
@@ -1390,8 +1479,17 @@ export default function App() {
         })}
       </nav>
 
+      {/* FAB — teacher tips (global, except on teacher-tips page) */}
+      {page !== 'teacher-tips' && page !== 'awareness' && (
+        <button
+          onClick={() => navigate('teacher-tips')}
+          title="دليل المعلمين — نصائح صعوبات الرياضيات"
+          style={{ position:'fixed', bottom:76, left:20, width:52, height:52, borderRadius:'50%', background:'linear-gradient(135deg,#b44fff,#7A8FA6)', border:'none', color:'#fff', fontSize:20, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', boxShadow:'0 4px 20px rgba(180,80,255,.35)', zIndex:99 }}
+        >📚</button>
+      )}
+
       {/* FAB — awareness (global) */}
-      {page !== 'awareness' && (
+      {page !== 'awareness' && page !== 'teacher-tips' && (
         <button
           onClick={() => navigate('awareness')}
           title="مركز التوعية — صعوبات تعلم الرياضيات"
@@ -1461,6 +1559,20 @@ export default function App() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ── ADAPTIVE GAME MODAL ──────────────────────────────────────────── */}
+      {adaptiveGame && (
+        <AdaptiveGameModal
+          game={adaptiveGame}
+          user={user}
+          patients={patients}
+          activePatientId={patients[0]?.id ?? ''}
+          onClose={() => setAdaptiveGame(null)}
+          onRecordSession={recordGameSession}
+          showToast={showToast}
+          onSubscribe={() => { toggleSubscription(); showToast('تم تفعيل الاشتراك! ✓'); }}
+        />
       )}
 
       {/* ── REGISTRATION MODAL ─────────────────────────────────────────── */}
@@ -1546,7 +1658,14 @@ export default function App() {
 
                 <div style={{ textAlign:'center', fontSize:12, color:'#7A8FA6' }}>
                   لديك حساب بالفعل؟{' '}
-                  <span style={{ color:'#FF6B00', cursor:'pointer', fontWeight:700 }} onClick={() => showToast('سيتوفر تسجيل الدخول قريباً')}>تسجيل الدخول</span>
+                  <span style={{ color:'#FF6B00', cursor:'pointer', fontWeight:700 }} onClick={() => {
+                    const role = regForm.role as 'parent' | 'specialist' | 'teacher';
+                    login(role);
+                    setShowRegister(false);
+                    showToast(`تم الدخول ك${role === 'specialist' ? 'أخصائي' : role === 'teacher' ? 'معلم' : 'ولي أمر'} ✓`);
+                    if (role === 'specialist') navigate('specialist-portal');
+                    else if (role === 'teacher') navigate('teacher-tips');
+                  }}>تسجيل الدخول التجريبي</span>
                 </div>
               </form>
             )}
